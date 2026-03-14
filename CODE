@@ -1,0 +1,185 @@
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import java.awt.*;
+import java.awt.event.*;
+
+public class ElectricityBillEstimator extends JFrame implements ActionListener {
+
+    CardLayout card;
+    JPanel mainPanel;
+
+    JButton startButton, addButton, calculateButton, backButton;
+
+    JComboBox<String> applianceBox;
+    JComboBox<Integer> qtyBox;
+
+    JTextField powerField, hoursField;
+
+    JTable table;
+    DefaultTableModel model;
+
+    JLabel resultLabel;
+
+    public ElectricityBillEstimator() {
+
+        setTitle("Electricity Bill Estimator");
+        setSize(750,500);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+
+        card = new CardLayout();
+        mainPanel = new JPanel(card);
+
+        mainPanel.add(welcomeScreen(),"welcome");
+        mainPanel.add(entryScreen(),"entry");
+        mainPanel.add(summaryScreen(),"summary");
+
+        add(mainPanel);
+        setVisible(true);
+    }
+
+    public JPanel welcomeScreen() {
+
+        JPanel panel = new JPanel();
+        panel.setBackground(new Color(70,130,180));
+        panel.setLayout(new GridBagLayout());
+
+        JLabel title = new JLabel("Electricity Bill Estimator");
+        title.setFont(new Font("Arial",Font.BOLD,30));
+        title.setForeground(Color.WHITE);
+
+        startButton = new JButton("Start");
+        startButton.setFont(new Font("Arial",Font.BOLD,16));
+        startButton.setBackground(Color.YELLOW);
+
+        panel.add(title);
+        panel.add(startButton);
+
+        startButton.addActionListener(this);
+
+        return panel;
+    }
+
+    public JPanel entryScreen() {
+
+        JPanel panel = new JPanel();
+        panel.setBackground(new Color(210,230,255));
+        panel.setLayout(new FlowLayout());
+
+        panel.add(new JLabel("Appliance"));
+
+        String[] appliances = {"Fan","Light","TV","AC","Mixer Grinder","Refrigerator"};
+        applianceBox = new JComboBox<>(appliances);
+        panel.add(applianceBox);
+
+        panel.add(new JLabel("Quantity"));
+
+        Integer[] qty = {1,2,3,4,5,6,7,8,9,10};
+        qtyBox = new JComboBox<>(qty);
+        panel.add(qtyBox);
+
+        panel.add(new JLabel("Power(W)"));
+        powerField = new JTextField(5);
+        panel.add(powerField);
+
+        panel.add(new JLabel("Hours/Day"));
+        hoursField = new JTextField(5);
+        panel.add(hoursField);
+
+        addButton = new JButton("Add Appliance");
+        addButton.setBackground(Color.GREEN);
+        panel.add(addButton);
+
+        String[] columns = {"Appliance","Quantity","Power(W)","Hours"};
+        model = new DefaultTableModel(columns,0);
+        table = new JTable(model);
+
+        JScrollPane sp = new JScrollPane(table);
+        sp.setPreferredSize(new Dimension(700,200));
+        panel.add(sp);
+
+        calculateButton = new JButton("Calculate Bill");
+        calculateButton.setBackground(Color.ORANGE);
+        panel.add(calculateButton);
+
+        addButton.addActionListener(this);
+        calculateButton.addActionListener(this);
+
+        return panel;
+    }
+
+    public JPanel summaryScreen() {
+
+        JPanel panel = new JPanel();
+        panel.setBackground(new Color(180,255,200));
+        panel.setLayout(new GridBagLayout());
+
+        resultLabel = new JLabel("Bill Summary");
+        resultLabel.setFont(new Font("Arial",Font.BOLD,22));
+
+        backButton = new JButton("Back");
+        backButton.setBackground(Color.CYAN);
+
+        panel.add(resultLabel);
+        panel.add(backButton);
+
+        backButton.addActionListener(this);
+
+        return panel;
+    }
+
+    public void actionPerformed(ActionEvent e) {
+
+        if(e.getSource()==startButton)
+            card.show(mainPanel,"entry");
+
+        if(e.getSource()==addButton){
+
+            String appliance = (String) applianceBox.getSelectedItem();
+            int qty = (Integer) qtyBox.getSelectedItem();
+            double power = Double.parseDouble(powerField.getText());
+            double hours = Double.parseDouble(hoursField.getText());
+
+            model.addRow(new Object[]{appliance,qty,power,hours});
+
+            powerField.setText("");
+            hoursField.setText("");
+        }
+
+        if(e.getSource()==calculateButton){
+
+            double totalUnitsPerDay = 0;
+
+            for(int i=0;i<model.getRowCount();i++){
+
+                int qty = Integer.parseInt(model.getValueAt(i,1).toString());
+                double power = Double.parseDouble(model.getValueAt(i,2).toString());
+                double hours = Double.parseDouble(model.getValueAt(i,3).toString());
+
+                totalUnitsPerDay += (qty*power*hours)/1000;
+            }
+
+            double monthlyUnits = totalUnitsPerDay * 30;
+            double bill;
+
+            if(monthlyUnits <= 100)
+                bill = monthlyUnits * 3;
+            else if(monthlyUnits <= 200)
+                bill = 100*3 + (monthlyUnits-100)*5;
+            else if(monthlyUnits <= 300)
+                bill = 100*3 + 100*5 + (monthlyUnits-200)*7;
+            else
+                bill = 100*3 + 100*5 + 100*7 + (monthlyUnits-300)*10;
+
+            resultLabel.setText("Monthly Units: " + monthlyUnits + "    Estimated Bill: ₹" + bill);
+
+            card.show(mainPanel,"summary");
+        }
+
+        if(e.getSource()==backButton)
+            card.show(mainPanel,"entry");
+    }
+
+    public static void main(String[] args) {
+        new ElectricityBillEstimator();
+    }
+}
